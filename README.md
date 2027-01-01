@@ -12,7 +12,11 @@ Fork of [nevardasilva/cnf-truekeys](https://github.com/nevardasilva/cnf-truekeys
 
 `truekeys.ini` and its bindings editor work as usual. To uninstall, delete `truekeys-cnf.dll`. To start once without it, set the environment variable `CNF_NO_TRUEKEYS=1`.
 
-If [VISE](https://github.com/letilav0/VISE) is installed, copy [`vise-mnk.ini`](bin/plugins/vise-mnk.ini) to `bin\plugins`. It turns off VISE's own keyboard and mouse plugin.
+[VISE](https://github.com/letilav0/VISE) 1.2.6 turns off its own keyboard and mouse plugin in cnf by itself. If it was turned on in `bin\plugins\vise-mnk.ini`, replace that file with [this one](bin/plugins/vise-mnk.ini).
+
+## truekeys' own avrt.dll
+
+Since 0.7.0 the releases of truekeys contain an `avrt.dll` for cnf. In `bin` it takes the place of cnf-loader, which has the same name. It also works as a mod: drop it on cnf-loader's mod manager, or put it in `bin\mods`. `truekeys-cnf.dll` is not needed then.
 
 ## Troubleshooting
 
@@ -34,7 +38,7 @@ truekeys is installed as `amd_fidelityfx_loader_xbox.dll` in the game folder. cn
 2. It puts a jump on the game's entry point.
 3. When the entry point is reached, it loads truekeys, passes it the address of the game, restores the entry point and continues.
 
-All changes are in memory. Tested with cnf `ee424ca0e9`.
+All changes are in memory. Tested with cnf `ee424ca0e9` and truekeys 0.7.1.
 
 ## Build
 
