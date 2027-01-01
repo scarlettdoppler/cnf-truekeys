@@ -36,6 +36,15 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Changes
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          awk -v title="## $VERSION" '$0 == title { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > dist/CHANGES.md
+          grep -q '[^[:space:]]' dist/CHANGES.md || { echo "::error::CHANGELOG.md has nothing about $VERSION"; exit 1; }
+
       - name: Compiler
         run: |
           sudo apt-get update -q
@@ -45,7 +54,7 @@ jobs:
       - name: Build
         run: |
           sh build.sh
-          mkdir dist
+          mkdir -p dist
           cp bin/mods/truekeys-cnf.dll dist/
           cd dist && sha256sum truekeys-cnf.dll | tee SHA256SUMS
 
@@ -130,6 +139,10 @@ jobs:
         run: |
           sha=$(cut -d' ' -f1 dist/SHA256SUMS)
           {
+            cat dist/CHANGES.md
+            echo
+            echo "## Verification"
+            echo
             echo "| | |"
             echo "| --- | --- |"
             echo "| Commit | $GITHUB_SHA |"
