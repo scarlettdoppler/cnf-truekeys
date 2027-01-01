@@ -1,45 +1,19 @@
-// avrt.dll beside cnf.exe: starts an installed truekeys under CNF.
+// truekeys-cnf.dll in the mods folder of cnf-loader: starts an installed truekeys under CNF.
 //
 // Hosts normally map the game folder's amd_fidelityfx_loader_xbox.dll, which is how truekeys gets in.
-// CNF answers that DLL's functions itself and never loads the file. This DLL is found instead of
-// Windows' avrt.dll (every call goes on to the real one), waits until CNF has mapped the game, and
-// puts a jump on the game's entry point: the moment the host is done and no game code has run yet.
-// There it loads the truekeys from the game folder, tells it where the game's image is, puts the entry
-// point's bytes back and lets the game start. No file of CNF, the game or truekeys is changed.
+// CNF answers that DLL's functions itself and never loads the file. This DLL is loaded before CNF runs,
+// waits until CNF has mapped the game, and puts a jump on the game's entry point: the moment the host is
+// done and no game code has run yet. There it loads the truekeys from the game folder, tells it where the
+// game's image is, puts the entry point's bytes back and lets the game start. No file of CNF, the game or
+// truekeys is changed.
 //
 // Written from the public PE / Win32 documentation and truekeys' source (GPL-3.0). GPL-3.0-or-later.
+// Changed on 2027-01-01: a mod for a mods folder; it no longer takes the place of Windows' avrt.dll.
 #include <windows.h>
 
 #define BASE ((BYTE *)0x140000000ull)
 #define STAMP 0x6AF783D4u
 #define IMAGE 0x0B06D000u
-
-// ---- Windows' own avrt.dll -------------------------------------------------------------------
-typedef UINT_PTR (WINAPI *any6)(UINT_PTR, UINT_PTR, UINT_PTR, UINT_PTR, UINT_PTR, UINT_PTR);
-static HMODULE real_avrt(void) {
-    static HMODULE volatile h;
-    if (!h) {
-        WCHAR p[MAX_PATH + 16];
-        UINT n = GetSystemDirectoryW(p, MAX_PATH);
-        if (n && n < MAX_PATH) { lstrcatW(p, L"\\avrt.dll"); h = LoadLibraryW(p); }
-    }
-    return h;
-}
-#define PASS(name) \
-    __declspec(dllexport) UINT_PTR WINAPI name(UINT_PTR a, UINT_PTR b, UINT_PTR c, UINT_PTR d, UINT_PTR e, UINT_PTR f) { \
-        static any6 volatile to; \
-        if (!to) to = (any6)(void *)GetProcAddress(real_avrt(), #name); \
-        if (!to) { SetLastError(ERROR_PROC_NOT_FOUND); return 0; } \
-        return to(a, b, c, d, e, f); \
-    }
-PASS(AvCreateTaskIndex) PASS(AvQuerySystemResponsiveness) PASS(AvQueryTaskIndexValue)
-PASS(AvRevertMmThreadCharacteristics) PASS(AvRtCreateThreadOrderingGroup)
-PASS(AvRtCreateThreadOrderingGroupExA) PASS(AvRtCreateThreadOrderingGroupExW)
-PASS(AvRtDeleteThreadOrderingGroup) PASS(AvRtJoinThreadOrderingGroup) PASS(AvRtLeaveThreadOrderingGroup)
-PASS(AvRtWaitOnThreadOrderingGroup) PASS(AvSetMmMaxThreadCharacteristicsA)
-PASS(AvSetMmMaxThreadCharacteristicsW) PASS(AvSetMmThreadCharacteristicsA)
-PASS(AvSetMmThreadCharacteristicsW) PASS(AvSetMmThreadPriority) PASS(AvSetMultimediaMode)
-PASS(AvTaskIndexYield) PASS(AvTaskIndexYieldCancel) PASS(AvThreadOpenTaskIndex)
 
 // ---- log: truekeys-cnf.log beside this DLL ----------------------------------------------------
 static HANDLE out = INVALID_HANDLE_VALUE;
@@ -296,7 +270,7 @@ BOOL WINAPI start(HINSTANCE self, DWORD why, void *r) {
     while (n && p[n - 1] != '\\') n--;
     lstrcpyW(p + n, L"truekeys-cnf.log");
     out = CreateFileW(p, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    put("truekeys starter for CNF, 1\r\n");
+    put("truekeys starter for CNF, 1.1.0\r\n");
     if (!find_game()) { put("the game's exe is not in the command line or game.txt\r\n"); return TRUE; }
     putw("game: ", game);
     lstrcpyW(keys, game);
